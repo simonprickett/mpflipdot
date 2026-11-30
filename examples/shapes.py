@@ -10,10 +10,15 @@ ROW_OFFSET = 1  # 1 for the 20x14 sign, 0 for the 84x7
 
 uart = open_uart(UART_ID, tx=TX, rx=RX)
 sign = FlipDot(uart, address=ADDRESS, width=W, height=H, row_offset=ROW_OFFSET)
-# For dots taller than wide, use a larger horizontal radius in ellipse() calls.
+ASPECT = 1  # 1 looks round on the 20x14; use 1.25 on the 84x7, whose dots are taller than wide
 
 ROUNDS = None  # None loops forever; set a number to stop after that many rounds
 CX, CY = W // 2, H // 2
+
+
+def circle(x, y, r, colour=1, solid=False):
+    """A round circle: the horizontal radius is stretched by ASPECT (radii must be whole numbers)."""
+    sign.ellipse(x, y, round(r * ASPECT), r, colour, solid)
 
 
 def centred_rect(w, h, solid):
@@ -44,7 +49,7 @@ def growing_circles():
     for solid in (False, True):
         for n in range(r + 1):
             sign.fill(0)
-            sign.ellipse(CX, CY, n, n, 1, solid)
+            circle(CX, CY, n, 1, solid)
             sign.show()
 
 
@@ -52,22 +57,22 @@ def target():
     """Concentric circles added from the outside in, then a solid dot in the middle."""
     sign.fill(0)
     for n in range(min(CX, CY) - 1, 0, -2):
-        sign.ellipse(CX, CY, n, n, 1)
+        circle(CX, CY, n)
         sign.show()
-    sign.ellipse(CX, CY, 1, 1, 1, True)
+    circle(CX, CY, 1, 1, True)
     sign.show()
 
 
 def bouncing_ball():
-    """A solid ball with its edge ringed by an outline, bouncing off the walls."""
+    """A solid ball bouncing off the walls (a filled core plus an outline left gaps once ASPECT stretched the radii)."""
     r = 2
-    x, y, dx, dy = r, r, 1, 1
+    rx = round(r * ASPECT)  # horizontal radius, so the ball stays inside the walls
+    x, y, dx, dy = rx, r, 1, 1
     for _ in range(40):
         sign.fill(0)
-        sign.ellipse(x, y, r, r, 1, True)
-        sign.ellipse(x, y, r + 1, r + 1, 1)
+        circle(x, y, r + 1, 1, True)
         sign.show()
-        if not r <= x + dx < W - r:
+        if not rx <= x + dx < W - rx:
             dx = -dx
         if not r <= y + dy < H - r:
             dy = -dy
@@ -79,7 +84,7 @@ def hole_punch():
     """A solid rectangle with an expanding circular hole (colour 0)."""
     for n in range(0, min(CX, CY)):
         sign.fill(1)
-        sign.ellipse(CX, CY, n, n, 0, True)
+        circle(CX, CY, n, 0, True)
         sign.show()
 
 

@@ -72,7 +72,7 @@ The line helper returns `None` and never displays automatically. Later drawing w
 
 Native `ellipse(cx, cy, xr, yr, colour[, fill])` draws circles when the two radii match. Pass `True` for a filled shape and colour `0` to erase. Ellipse rasterisation is native C code rather than a separate Python circle implementation.
 
-**Round circles.** Dots on some signs are taller than wide. A horizontal stretch of 1.25 looked round with the previous renderer on the 84x7 sign. Express that directly as `sign.ellipse(cx, cy, round(radius * 1.25), radius, 1)`. The radii must be integers, and native ellipse rasterisation differs from the old circle helper, so small shapes may need visual adjustment. The 20x14 sign's dot proportions were not compared.
+**Round circles.** Dots on some signs are taller than wide. A horizontal stretch of 1.25 looked round with the previous renderer on the 84x7 sign. Express that directly as `sign.ellipse(cx, cy, round(radius * 1.25), radius, 1)`. The radii must be integers, and native ellipse rasterisation differs from the old circle helper, so small shapes may need visual adjustment. Checked on both signs with 0.2.0: on the 84x7, `ellipse(cx, cy, 4, 3, ...)` looked rounder than `ellipse(cx, cy, 3, 3, ...)`, while on the 20x14 plain equal radii looked round, so the stretch is only needed on the 84x7. `examples/shapes.py` has an `ASPECT` setting for this (1.25 for the 84x7, 1 for the 20x14).
 
 Thick lines expand along their minor axis: diagonal thickness is about 0.7 times the requested width, and an even width puts the extra dot below or to the right of the centre line.
 
@@ -166,7 +166,7 @@ These came out of testing on the 20x14 sign and may differ on other signs, so ch
   0.1 s of quiet. The driver works the same way for any size: by default (`min_gap_ms=None`) a send waits until the
   previous frame has finished going out plus `quiet_ms` (100 ms), which is about 0.28 s on the 20x14 sign (verified) and
   about 0.47 s on an 84x7 (176 bytes, 0.37 s to send; verified on the sign, though only about 2 frames a second). A fast loop is slowed down, not dropped, and the last update
-  always lands. `quiet_ms=100` is a guess from the 20x14 sign, so raise it if a bigger sign still drops frames. A
+  always lands. `quiet_ms=100` is an estimate from the 20x14 sign. Tested there with 0.2.0, `quiet_ms=50` dropped frames, while 75 and 100 were clean; 100 stays the default for margin, and you should raise it if a bigger sign still drops frames. A
   number for `min_gap_ms` is a fixed gap from the start of one send to the start of the next, and `min_gap_ms=0`
   turns the guard off.
 - **USB-RS485 adapters on a computer** (for debugging): keep the port open for a few seconds after the last write,
