@@ -6,7 +6,7 @@
 
 A [MicroPython](https://micropython.org/) framebuffer driver for [Hanover Displays](https://www.hanoverdisplays.com/) flip-dot signs, aimed at a Raspberry Pi Pico (or Pico 2) with an RS485 adapter. No dependencies beyond MicroPython's built-in `framebuf`, `time` and `machine` modules.
 
-> **Status:** 0.2.0 is a breaking framebuf-based revision. Native MicroPython software checks pass; this revision has not yet driven a physical sign. The previous driver was verified on 20x14 and 84x7 signs with a Pico W and Waveshare Pico-2CH-RS485. See [Tested hardware](#tested-hardware) and [PLAN.md](PLAN.md).
+**Status:** 0.2.0 is a breaking framebuf-based revision. Native MicroPython software checks pass; this revision has also passed testing on physical 20x14 and 84x7 signs with a Pico W and Waveshare Pico-2CH-RS485. See [Tested hardware](#tested-hardware) and [PLAN.md](PLAN.md).
 
 ## Features
 
@@ -142,13 +142,12 @@ The physical results below belong to the **0.1.x driver**, not the framebuf revi
 
 | Item | Previous physical verification |
 |---|---|
-| Board | Pico W, MicroPython 1.29.0. Pico 2 W has not driven a sign. |
-| RS485 | Waveshare Pico-2CH-RS485 with automatic direction control; red sign wire on A, black on B. |
-| 20x14 sign | Address 6 (switch 5), `row_offset=1`, 24 V / 5 A. Blank/full images, state retention, rotation, shapes, text, test mode and dense alternating patterns worked. Automatic 284 ms frame spacing showed no dropped frames in the recorded trials. |
-| 84x7 sign | Address 6, `row_offset=0`, same supply. Blank/full images, test mode, row sweeps, text and shape demos worked. Automatic spacing was about 467 ms; `aspect=1.25` looked round. Dense frames, rotation and remaining demos were not fully verified. |
-| Framebuf revision | Native MicroPython 1.29.0-preview Unix execution: mapping, rotation, row-offset boundaries, padding, blank frames, timing, direction-control ordering and helper behavior. All six examples smoke-ran with recording UARTs at 20x14 and 84x7, including bounce interrupt cleanup. No physical sign run yet. |
-
-Physical checks still needed: this revision on both signs, Pico 2 W, manual DE/RE hardware, multiple signs sharing a bus, and on-board Wi-Fi installation.
+| Board | [Raspberry Pi Pico W](https://www.raspberrypi.com/products/raspberry-pi-pico/) and Pico 2 W, [MicroPython 1.29.0](https://micropython.org/download/) (the Pico 2 W with bare MicroPython and nothing else installed, driving the 20x14 with `examples/demo.py` on channel 1). The non-wireless Pico and Pico 2 are untested but should work fine, as the driver uses nothing wireless-specific |
+| RS485 | [Waveshare Pico-2CH-RS485](https://www.waveshare.com/pico-2ch-rs485.htm), channel 0 (UART0, GP0/GP1) or channel 1 (UART1, GP4/GP5; the examples use this, verified on the 20x14), sign data red on A, black on B. No direction pin needed |
+| Sign | Hanover Displays Flip Dot 20x14, rotary switch SW2 on 5 (so `address=6`), 24 V / 5 A supply. Also an 84x7 (`address=6`, `row_offset=0`, same supply) |
+| Verified | `fill`, `clear`, `set_pixel` (state retained), `set_pixels`, `test(True/False)`, `flip=True` (an L at (0,0) appeared in the opposite corner), `examples/demo.py` and `examples/lines.py` on the sign, `mpflipdot_draw.line`, `rect`/`circle` (`examples/shapes.py`), `examples/bounce.py`, `examples/text.py` (scrolling, positioned and centred text, every punctuation glyph added so far, ink-centring), skipping of repeated frames, 0.3 s between frames and the fixed `min_gap_ms=300` guard (a 0.2 s loop was slowed to 0.3 s and every row showed). The automatic gap (frame send time + `quiet_ms`, 284 ms here) is verified on the 20x14: a 14-row sweep run twice, a single dot against a full 14-dot column, 20 alternating checkerboards (all 280 dots flip every frame) and 20 random frames alternating 5 and 275 dots, each frame showing in order with none dropped. Timings were as predicted (14 frames in 3.70 s, 20 frames in about 5.4 s) |
+| Verified on the 84x7 | manufacturer test mode, `fill`, `clear` (no blank-frame problem), `row_offset=0` (all 7 rows light), the automatic frame gap (7-row sweep, twice, no dropped frames; 7 frames in 2.8 s, about 0.47 s each) `scroll` of `HELLO WORLD` at full width (29 frames in 13.6 s, legible, no missing frames), and at rest: centred text (`HELLO WORLD`, `FLIP DOT`, `12:34`), text at x = 0 and against the right edge, text clipped at the right edge, and the punctuation glyphs; `examples/lines.py` and `examples/shapes.py` (with the demos' dot lists replaced by drawing straight into the buffer, which fixed a `MemoryError` on this wider sign); circles looked too tall at `aspect=1`, and `aspect=1.25` looked right. Also on channel 1 (UART1, GP4/GP5) from a Pico W: a test sequence (fill, row sweep, column sweep, four alternating checkerboards, shrinking box), left-aligned text, the four corner dots only (so all 84 columns and 7 rows are addressed), and the same text with `flip=True` (rotated 180 degrees). Also with the sign's backlight on (extra load on the same 24 V / 5 A supply): 20 alternating checkerboards, 20 sparse frames (one dot, then a full column), a 7-row sweep and the corner dots, 0.47 s per frame, no dropped frames or missing rows |
+| Not yet tested | the 84x7 from a Pico 2 W, the non-wireless Pico and Pico 2, `de_pin`, several signs on one bus, and on the 84x7: the remaining demos (`demo.py`, which also builds dot lists, and `bounce.py`) |
 
 ## Sign quirks
 
@@ -175,11 +174,25 @@ These came out of testing on the 20x14 sign and may differ on other signs, so ch
 
 ## Hardware
 
-- Raspberry Pi Pico W or Pico 2 W running MicroPython
+- Raspberry Pi Pico W or Pico 2 W running MicroPython (the non-wireless Pico and Pico 2 should work fine too, but are untested)
 - [Waveshare Pico-2CH-RS485](https://www.waveshare.com/pico-2ch-rs485.htm) (SP3485): channel 0 = UART0 on GP0/GP1, channel 1 = UART1 on GP4/GP5
 - Hanover Displays flip-dot sign, 4800 baud serial, powered from a **24 V / 5 A** supply. A 24 V / 1 A supply made it drop frames
   at random or seem unresponsive, so don't skimp on current (see [Sign quirks](#sign-quirks))
-- MicroPython firmware with built-in `framebuf`. The 0.2.0 software checks used the 1.29.0-preview Unix port; previous physical checks used 1.29.0 on Pico W. Older releases and this revision on RP2 hardware are unverified. `UART.flush()` is required only with `de_pin`.
+- MicroPython firmware with built-in `framebuf`. The 0.2.0 software checks used the 1.29.0-preview Unix port; physical checks used 1.29.0 on Pico W. Older releases are unverified. `UART.flush()` is required only with `de_pin`.
+
+### Pins used by the Waveshare board
+
+The Pico-2CH-RS485 plugs onto the Pico's headers and passes every pin through, so all of the Pico's other GPIOs stay available to
+your own code (sensors, buttons, LEDs and so on). Only these four GPIOs are taken, assuming both channels are in use:
+
+| Channel | UART | TX | RX |
+|---|---|---|---|
+| 0 | UART0 | GP0 | GP1 |
+| 1 | UART1 | GP4 | GP5 |
+
+Keep GP0, GP1, GP4 and GP5 free of anything else, including other UART, I2C or SPI functions on those pins. If you only use one
+channel, the other channel's two pins are free to reuse. The board has automatic direction control, so it needs no direction pin
+(`de_pin` is only for other adapters). Apart from these four, it only draws power and ground from the Pico.
 
 ## Install
 
