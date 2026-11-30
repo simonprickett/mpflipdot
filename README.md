@@ -6,7 +6,7 @@
 
 A [MicroPython](https://micropython.org/) framebuffer driver for [Hanover Displays](https://www.hanoverdisplays.com/) flip-dot signs, aimed at a Raspberry Pi Pico (or Pico 2) with an RS485 adapter. No dependencies beyond MicroPython's built-in `framebuf`, `time` and `machine` modules.
 
-**Status:** 0.2.0 is a breaking framebuf-based revision. Native MicroPython software checks pass; this revision has also passed testing on physical 20x14 and 84x7 signs with a Pico W and Waveshare Pico-2CH-RS485. See [Tested hardware](#tested-hardware) and [PLAN.md](PLAN.md).
+**Status:** 0.2.0 is a framebuf-based driver. Native MicroPython software checks pass; this revision has also passed testing on physical 20x14 and 84x7 signs with a Pico W and a Pico 2 W on a Waveshare Pico-2CH-RS485. See [Tested hardware](#tested-hardware) and [PLAN.md](PLAN.md).
 
 ## Features
 
@@ -72,7 +72,7 @@ The line helper returns `None` and never displays automatically. Later drawing w
 
 Native `ellipse(cx, cy, xr, yr, colour[, fill])` draws circles when the two radii match. Pass `True` for a filled shape and colour `0` to erase. Ellipse rasterisation is native C code rather than a separate Python circle implementation.
 
-**Round circles.** Dots on some signs are taller than wide. A horizontal stretch of 1.25 looked round with the previous renderer on the 84x7 sign. Express that directly as `sign.ellipse(cx, cy, round(radius * 1.25), radius, 1)`. The radii must be integers, and native ellipse rasterisation differs from the old circle helper, so small shapes may need visual adjustment. Checked on both signs with 0.2.0: on the 84x7, `ellipse(cx, cy, 4, 3, ...)` looked rounder than `ellipse(cx, cy, 3, 3, ...)`, while on the 20x14 plain equal radii looked round, so the stretch is only needed on the 84x7. `examples/shapes.py` has an `ASPECT` setting for this (1.25 for the 84x7, 1 for the 20x14).
+**Round circles.** Dots on some signs are taller than wide, so equal radii look oval. On the 84x7, `ellipse(cx, cy, 4, 3, ...)` looked rounder than `ellipse(cx, cy, 3, 3, ...)`, while on the 20x14 equal radii looked round. To stretch horizontally by 1.25, use `sign.ellipse(cx, cy, round(radius * 1.25), radius, 1)`. The radii must be integers, so small shapes may need visual adjustment: `round(2 * 1.25)` is 2 on MicroPython, so a radius-2 circle is not stretched at all. `examples/shapes.py` has an `ASPECT` setting for this (1.25 for the 84x7, 1 for the 20x14).
 
 Thick lines expand along their minor axis: diagonal thickness is about 0.7 times the requested width, and an even width puts the extra dot below or to the right of the centre line.
 
@@ -105,26 +105,6 @@ width = text_width("HELLO", scale=1)
 - `scroll` clears, draws and calls `show()` for each step. The driver's timing guard sets the pace; larger steps scroll faster.
 - For a custom animation, loop over positions and call `fill(0)`, `text(...)`, then `show()`. Native `sign.scroll(dx, dy)` only shifts the canvas; it neither animates nor clears exposed areas automatically.
 
-## Migrating from 0.1.x
-
-0.2.0 removes the old drawing API rather than providing compatibility aliases:
-
-| Previous API | Replacement |
-|---|---|
-| `sign.clear()` | `sign.fill(0)` |
-| `sign.fill()` | `sign.fill(1)` |
-| `sign.set_pixel(x, y, on)` | `sign.pixel(x, y, on)` |
-| `sign.get_pixel(x, y)` | `sign.pixel(x, y)` |
-| `sign.set_pixels(points)` | Draw with native methods or loop over `pixel(...)`, then `show()` |
-| `auto_show` | Removed; call `show()` explicitly |
-| `sign.set_pixels(line(...))` or other helper iterators | Call the helper directly, then `show()` |
-| `mpflipdot_draw.rect(...)` | Native `sign.rect(x, y, w, h, colour[, fill])` |
-| `mpflipdot_draw.circle(..., solid=solid, on=on)` | Native `sign.ellipse(cx, cy, radius, radius, int(on), solid)` |
-| `FlipDot(..., aspect=ratio)` | Removed; choose ellipse radii explicitly, e.g. `round(radius * ratio), radius` |
-| `scroll_frames(...)` | An explicit position/draw/show loop |
-
-Native clipping and pixel access replace the old coordinate checks. Font metrics change if you switch from the optional 5x7 helper to native text. `show(force=True)`, timing options, RS485 direction control and manufacturer test mode remain supported.
-
 ## Examples
 
 - `examples/basic.py`: clear, single dots, a batch update and test mode.
@@ -138,16 +118,16 @@ Native clipping and pixel access replace the old coordinate checks. Font metrics
 
 ## Tested hardware
 
-The physical results below belong to the **0.1.x driver**, not the framebuf revision.
+Physically tested with the 0.2.0 driver on two signs, each driven from its own Pico.
 
-| Item | Previous physical verification |
+| Item | Verification |
 |---|---|
-| Board | [Raspberry Pi Pico W](https://www.raspberrypi.com/products/raspberry-pi-pico/) and Pico 2 W, [MicroPython 1.29.0](https://micropython.org/download/) (the Pico 2 W with bare MicroPython and nothing else installed, driving the 20x14 with `examples/demo.py` on channel 1). The non-wireless Pico and Pico 2 are untested but should work fine, as the driver uses nothing wireless-specific |
-| RS485 | [Waveshare Pico-2CH-RS485](https://www.waveshare.com/pico-2ch-rs485.htm), channel 0 (UART0, GP0/GP1) or channel 1 (UART1, GP4/GP5; the examples use this, verified on the 20x14), sign data red on A, black on B. No direction pin needed |
-| Sign | Hanover Displays Flip Dot 20x14, rotary switch SW2 on 5 (so `address=6`), 24 V / 5 A supply. Also an 84x7 (`address=6`, `row_offset=0`, same supply) |
-| Verified | `fill`, `clear`, `set_pixel` (state retained), `set_pixels`, `test(True/False)`, `flip=True` (an L at (0,0) appeared in the opposite corner), `examples/demo.py` and `examples/lines.py` on the sign, `mpflipdot_draw.line`, `rect`/`circle` (`examples/shapes.py`), `examples/bounce.py`, `examples/text.py` (scrolling, positioned and centred text, every punctuation glyph added so far, ink-centring), skipping of repeated frames, 0.3 s between frames and the fixed `min_gap_ms=300` guard (a 0.2 s loop was slowed to 0.3 s and every row showed). The automatic gap (frame send time + `quiet_ms`, 284 ms here) is verified on the 20x14: a 14-row sweep run twice, a single dot against a full 14-dot column, 20 alternating checkerboards (all 280 dots flip every frame) and 20 random frames alternating 5 and 275 dots, each frame showing in order with none dropped. Timings were as predicted (14 frames in 3.70 s, 20 frames in about 5.4 s) |
-| Verified on the 84x7 | manufacturer test mode, `fill`, `clear` (no blank-frame problem), `row_offset=0` (all 7 rows light), the automatic frame gap (7-row sweep, twice, no dropped frames; 7 frames in 2.8 s, about 0.47 s each) `scroll` of `HELLO WORLD` at full width (29 frames in 13.6 s, legible, no missing frames), and at rest: centred text (`HELLO WORLD`, `FLIP DOT`, `12:34`), text at x = 0 and against the right edge, text clipped at the right edge, and the punctuation glyphs; `examples/lines.py` and `examples/shapes.py` (with the demos' dot lists replaced by drawing straight into the buffer, which fixed a `MemoryError` on this wider sign); circles looked too tall at `aspect=1`, and `aspect=1.25` looked right. Also on channel 1 (UART1, GP4/GP5) from a Pico W: a test sequence (fill, row sweep, column sweep, four alternating checkerboards, shrinking box), left-aligned text, the four corner dots only (so all 84 columns and 7 rows are addressed), and the same text with `flip=True` (rotated 180 degrees). Also with the sign's backlight on (extra load on the same 24 V / 5 A supply): 20 alternating checkerboards, 20 sparse frames (one dot, then a full column), a 7-row sweep and the corner dots, 0.47 s per frame, no dropped frames or missing rows |
-| Not yet tested | the 84x7 from a Pico 2 W, the non-wireless Pico and Pico 2, `de_pin`, several signs on one bus, and on the 84x7: the remaining demos (`demo.py`, which also builds dot lists, and `bounce.py`) |
+| Board | [Raspberry Pi Pico 2 W](https://www.raspberrypi.com/products/raspberry-pi-pico-2/) (RP2350) driving the 20x14 and [Raspberry Pi Pico W](https://www.raspberrypi.com/products/raspberry-pi-pico/) (RP2040) driving the 84x7, both on [MicroPython 1.29.0](https://micropython.org/download/) with only the three driver files installed. The driver is the same for both boards, so either should work with either sign. The non-wireless Pico and Pico 2 are untested but should work fine, as the driver uses nothing wireless-specific |
+| RS485 | [Waveshare Pico-2CH-RS485](https://www.waveshare.com/pico-2ch-rs485.htm), channel 1 (UART1, GP4/GP5; the examples use this) for both signs, sign data red on A, black on B. No direction pin needed |
+| Sign | Hanover Displays Flip Dot 20x14, rotary switch SW2 on 5 (so `address=6`, `row_offset=1`), 24 V / 5 A supply. Also an 84x7 (`address=6`, `row_offset=0`, same supply) |
+| Verified on the 20x14 | fill, blank frame and a dot in each corner, with `flip=False` and `flip=True`; `examples/demo.py`, `lines.py`, `shapes.py` and `text.py` (one round each), with round circles at equal radii and legible text; the 5x7 text helper (including two lines stacked at `y=0` and `y=7`) and thick `mpflipdot_draw.line`; `test(True)` / `test(False)` then `show()` restoring the picture; repeated identical frames not sent, and `show(force=True)` repainting a frame another object had overwritten; no change in free memory over 200 frames. About 270 ms per frame with the automatic gap. `quiet_ms=50` dropped frames; 75 and 100 did not |
+| Verified on the 84x7 | fill and blank frame; the four corner dots (all 84 columns and 7 rows addressed); `flip=True` with a single dot (it appeared in the opposite corner), a blank frame and a full fill; a full-width scroll of 5x7 text (`HELLO FLIPDOT 84X7`, about 44 s, no stalls or missing frames); circles, where `ellipse(..., 4, 3)` looked rounder than `(3, 3)`; native 8x8 text, usable with the bottom row clipped; `examples/shapes.py` with `ASPECT = 1.25`, including a solid bouncing ball. About 0.47 s per frame with the automatic gap, the same as before the framebuf rewrite because the 176-byte packet takes about 0.37 s to send |
+| Not yet tested | channel 0 with 0.2.0, the non-wireless Pico and Pico 2, `de_pin`, several signs on one bus, `examples/basic.py` and `examples/bounce.py`, `examples/demo.py`, `lines.py` and `text.py` on the 84x7, and a sign whose height is a multiple of 8 with `row_offset=0` |
 
 ## Sign quirks
 
@@ -178,7 +158,7 @@ These came out of testing on the 20x14 sign and may differ on other signs, so ch
 - [Waveshare Pico-2CH-RS485](https://www.waveshare.com/pico-2ch-rs485.htm) (SP3485): channel 0 = UART0 on GP0/GP1, channel 1 = UART1 on GP4/GP5
 - Hanover Displays flip-dot sign, 4800 baud serial, powered from a **24 V / 5 A** supply. A 24 V / 1 A supply made it drop frames
   at random or seem unresponsive, so don't skimp on current (see [Sign quirks](#sign-quirks))
-- MicroPython firmware with built-in `framebuf`. The 0.2.0 software checks used the 1.29.0-preview Unix port; physical checks used 1.29.0 on Pico W. Older releases are unverified. `UART.flush()` is required only with `de_pin`.
+- MicroPython firmware with built-in `framebuf`. The 0.2.0 software checks used the 1.29.0-preview Unix port; physical checks used 1.29.0 on Pico W and Pico 2 W. Older releases are unverified. `UART.flush()` is required only with `de_pin`.
 
 ### Pins used by the Waveshare board
 
