@@ -10,13 +10,13 @@ A [MicroPython](https://micropython.org/) framebuffer driver for [Hanover Displa
 
 ## Features
 
-- A real `framebuf.FrameBuffer` subclass: pixels, lines, rectangles, text, scrolling and blitting use the standard MicroPython API
-- A 2D monochrome canvas with `0` for off and `1` for on; drawing changes RAM, then `show()` sends one complete frame
-- Configurable address, width, height, row offset and upside-down mounting
-- Manufacturer test mode (broadcast, address 0)
-- Optional thick lines (`mpflipdot_draw.py`); native ellipses cover circles and stretched shapes
-- Optional 5x7 text, scaling, ink-based centring and animated scrolling (`mpflipdot_text.py`)
-- Automatic inter-frame timing and suppression of repeated frames, with forced refresh available
+- A real `framebuf.FrameBuffer` subclass: pixels, lines, rectangles, text, scrolling and blitting use the standard MicroPython API.
+- A 2D monochrome canvas with `0` for off and `1` for on; drawing changes RAM, then `show()` sends one complete frame.
+- Configurable address, width, height, row offset and upside-down mounting.
+- Manufacturer test mode (broadcast, address 0).
+- Optional thick lines (`mpflipdot_draw.py`); native ellipses cover circles and stretched shapes.
+- Optional 5x7 text, scaling, ink-based centring and animated scrolling (`mpflipdot_text.py`).
+- Automatic inter-frame timing and suppression of repeated frames, with forced refresh available.
 
 ## Usage
 
@@ -122,12 +122,12 @@ Physically tested with the 0.2.0 driver on two signs, each driven from its own P
 
 | Item | Verification |
 |---|---|
-| Board | [Raspberry Pi Pico 2 W](https://www.raspberrypi.com/products/raspberry-pi-pico-2/) (RP2350) driving the 20x14 and [Raspberry Pi Pico W](https://www.raspberrypi.com/products/raspberry-pi-pico/) (RP2040) driving the 84x7, both on [MicroPython 1.29.0](https://micropython.org/download/) with only the three driver files installed. The driver is the same for both boards, so either should work with either sign. The non-wireless Pico and Pico 2 are untested but should work fine, as the driver uses nothing wireless-specific |
-| RS485 | [Waveshare Pico-2CH-RS485](https://www.waveshare.com/pico-2ch-rs485.htm), channel 1 (UART1, GP4/GP5; the examples use this) for both signs, sign data red on A, black on B. No direction pin needed |
-| Sign | Hanover Displays Flip Dot 20x14, rotary switch SW2 on 5 (so `address=6`, `row_offset=1`), 24 V / 5 A supply. Also an 84x7 (`address=6`, `row_offset=0`, same supply) |
-| Verified on the 20x14 | fill, blank frame and a dot in each corner, with `flip=False` and `flip=True`; `examples/demo.py`, `lines.py`, `shapes.py` and `text.py` (one round each), with round circles at equal radii and legible text; the 5x7 text helper (including two lines stacked at `y=0` and `y=7`) and thick `mpflipdot_draw.line`; `test(True)` / `test(False)` then `show()` restoring the picture; repeated identical frames not sent, and `show(force=True)` repainting a frame another object had overwritten; no change in free memory over 200 frames. About 270 ms per frame with the automatic gap. `quiet_ms=50` dropped frames; 75 and 100 did not |
-| Verified on the 84x7 | fill and blank frame; the four corner dots (all 84 columns and 7 rows addressed); `flip=True` with a single dot (it appeared in the opposite corner), a blank frame and a full fill; a full-width scroll of 5x7 text (`HELLO FLIPDOT 84X7`, about 44 s, no stalls or missing frames); circles, where `ellipse(..., 4, 3)` looked rounder than `(3, 3)`; native 8x8 text, usable with the bottom row clipped; `examples/shapes.py` with `ASPECT = 1.25`, including a solid bouncing ball. About 0.47 s per frame with the automatic gap, the same as before the framebuf rewrite because the 176-byte packet takes about 0.37 s to send |
-| Not yet tested | channel 0 with 0.2.0, the non-wireless Pico and Pico 2, `de_pin`, several signs on one bus, `examples/basic.py` and `examples/bounce.py`, `examples/demo.py`, `lines.py` and `text.py` on the 84x7, and a sign whose height is a multiple of 8 with `row_offset=0` |
+| Board | [Raspberry Pi Pico 2 W](https://www.raspberrypi.com/products/raspberry-pi-pico-2/) (RP2350) driving the 20x14 and [Raspberry Pi Pico W](https://www.raspberrypi.com/products/raspberry-pi-pico/) (RP2040) driving the 84x7, both on [MicroPython 1.29.0](https://micropython.org/download/) with only the three driver files installed. The driver is the same for both boards, so either should work with either sign. The non-wireless Pico and Pico 2 are untested but should work fine, as the driver uses nothing wireless-specific. |
+| RS485 | [Waveshare Pico-2CH-RS485](https://www.waveshare.com/pico-2ch-rs485.htm), channel 1 (UART1, GP4/GP5; the examples use this) for both signs, sign data red on A, black on B. No direction pin needed. |
+| Sign | Hanover Displays Flip Dot 20x14, rotary switch SW2 on 5 (so `address=6`, `row_offset=1`), 24 V / 5 A supply. Also an 84x7 (`address=6`, `row_offset=0`, same supply). |
+| Verified on the 20x14 | fill, blank frame and a dot in each corner, with `flip=False` and `flip=True`; `examples/demo.py`, `lines.py`, `shapes.py` and `text.py` (one round each), with round circles at equal radii and legible text; the 5x7 text helper (including two lines stacked at `y=0` and `y=7`) and thick `mpflipdot_draw.line`; `test(True)` / `test(False)` then `show()` restoring the picture; repeated identical frames not sent, and `show(force=True)` repainting a frame another object had overwritten; no change in free memory over 200 frames. About 270 ms per frame with the automatic gap. `quiet_ms=50` dropped frames; 75 and 100 did not. |
+| Verified on the 84x7 | fill and blank frame; the four corner dots (all 84 columns and 7 rows addressed); `flip=True` with a single dot (it appeared in the opposite corner), a blank frame and a full fill; a full-width scroll of 5x7 text (`HELLO FLIPDOT 84X7`, about 44 s, no stalls or missing frames); circles, where `ellipse(..., 4, 3)` looked rounder than `(3, 3)`; native 8x8 text, usable with the bottom row clipped; `examples/shapes.py` with `ASPECT = 1.25`, including a solid bouncing ball. About 0.47 s per frame with the automatic gap, the same as before the framebuf rewrite because the 176-byte packet takes about 0.37 s to send. |
+| Not yet tested | channel 0 with 0.2.0, the non-wireless Pico and Pico 2, `de_pin`, several signs on one bus, `examples/basic.py` and `examples/bounce.py`, `examples/demo.py`, `lines.py` and `text.py` on the 84x7, and a sign whose height is a multiple of 8 with `row_offset=0`. |
 
 ## Sign quirks
 
@@ -154,10 +154,10 @@ These came out of testing on the 20x14 sign and may differ on other signs, so ch
 
 ## Hardware
 
-- Raspberry Pi Pico W or Pico 2 W running MicroPython (the non-wireless Pico and Pico 2 should work fine too, but are untested)
-- [Waveshare Pico-2CH-RS485](https://www.waveshare.com/pico-2ch-rs485.htm) (SP3485): channel 0 = UART0 on GP0/GP1, channel 1 = UART1 on GP4/GP5
+- Raspberry Pi Pico W or Pico 2 W running MicroPython (the non-wireless Pico and Pico 2 should work fine too, but are untested).
+- [Waveshare Pico-2CH-RS485](https://www.waveshare.com/pico-2ch-rs485.htm) (SP3485): channel 0 = UART0 on GP0/GP1, channel 1 = UART1 on GP4/GP5.
 - Hanover Displays flip-dot sign, 4800 baud serial, powered from a **24 V / 5 A** supply. A 24 V / 1 A supply made it drop frames
-  at random or seem unresponsive, so don't skimp on current (see [Sign quirks](#sign-quirks))
+  at random or seem unresponsive, so don't skimp on current (see [Sign quirks](#sign-quirks)).
 - MicroPython firmware with built-in `framebuf`. The 0.2.0 software checks used the 1.29.0-preview Unix port; physical checks used 1.29.0 on Pico W and Pico 2 W. Older releases are unverified. `UART.flush()` is required only with `de_pin`.
 
 ### Pins used by the Waveshare board
